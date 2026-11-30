@@ -1572,8 +1572,31 @@
         `;
       } else if (activeTab === 'absent') {
         const now = new Date();
-        const longAbsent = students.filter(s => !isPausedStudent(s) && (!s.lastDate || (now - new Date(s.lastDate)) / 86400000 >= 7));
-        body.innerHTML = longAbsent.length === 0 ? '<p>장기 결석자가 없습니다.</p>' : longAbsent.map(s => `<div class="list-row"><strong>${s.name}</strong><span class="badge abs">최근출석: ${s.lastDate || '기록없음'}</span></div>`).join('');
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const getLatestAttendDate = (s) => {
+          let latest = s.lastDate || '';
+          Object.keys(attendanceLog || {}).forEach(dayStr => {
+            if (attendanceLog[dayStr] && attendanceLog[dayStr][s.id]) {
+              if (!latest || dayStr > latest) latest = dayStr;
+            }
+          });
+          return latest;
+        };
+        const longAbsent = students.filter(s => {
+          if (isPausedStudent(s)) return false;
+          const latestStr = getLatestAttendDate(s);
+          if (!latestStr) return true;
+          const [y, m, d] = latestStr.split('-').map(Number);
+          const lastMidnight = new Date(y, m - 1, d);
+          const diffDays = Math.floor((todayMidnight - lastMidnight) / 86400000);
+          return diffDays >= 2;
+        });
+        body.innerHTML = longAbsent.length === 0
+          ? '<p>2일 이상 장기 결석자가 없습니다.</p>'
+          : longAbsent.map(s => {
+              const latestStr = getLatestAttendDate(s);
+              return `<div class="list-row"><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || ''}</span><span class="badge abs">최근출석: ${latestStr || '기록없음'}</span></div>`;
+            }).join('');
       } else if (activeTab === 'backup') {
         body.innerHTML = `
           <button class="small-btn" type="button" onclick="exportJSON()">JSON 전체 백업 저장</button>

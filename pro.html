@@ -1533,7 +1533,7 @@
         target.paidAt = target.paid ? todayStr() : null;
         writeJSON(LS.events, events);
         renderEvents();
-        toast(target.name + ' ' + (target.paid ? '입금완료' : '미납') + '으로 바꿨습니다');
+        toast(target.name + ' · ' + (target.paid ? '입금완료' : '미납') + ' 처리했습니다');
       }
 
       function toggleEventAttend(evId, key) {
@@ -1549,7 +1549,7 @@
         else target.attend[attDate] = true;
         writeJSON(LS.events, events);
         renderEvents();
-        toast(target.name + ' ' + (target.attend[attDate] ? '출석 체크' : '출석 취소') + ' · ' + attDate);
+        toast(target.name + ' · ' + (target.attend[attDate] ? '출석 체크' : '출석 취소') + ' (' + attDate + ')');
       }
 
       function removeEnrollment(evId, key) {
@@ -1724,7 +1724,7 @@
           ? fmtDate(ev.startDate) + ' ~ ' + fmtDate(ev.endDate)
           : fmtDate(ev.startDate);
         return '안녕하세요, 태권도장입니다.\n'
-          + '"' + ev.title + '" 참가비 입금 안내드립니다.\n\n'
+          + '「' + ev.title + '」 참가비 입금 안내드립니다.\n\n'
           + '· 구분: ' + ev.category + '\n'
           + '· 기간: ' + period + '\n'
           + '· 참가비: 1인 ' + won(ev.fee) + '\n'

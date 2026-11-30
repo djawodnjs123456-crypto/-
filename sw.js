@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taekwoncheck-v12-ref2';
+const CACHE_NAME = 'taekwoncheck-v13-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

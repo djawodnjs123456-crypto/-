@@ -1284,6 +1284,51 @@
       if (el) el.classList.add('active');
       renderDrawer();
     }
+    
+    function renderTodayRowsOnly() {
+      const listContainer = document.getElementById('todayRowsList');
+      if (!listContainer) return;
+      const day = activeDate || todayKey();
+      const todayRec = attendanceLog[day] || {};
+      const activeStudents = students.filter(s => !isPausedStudent(s));
+      const kw = String(window.todaySearchKeyword || '').trim().toLowerCase();
+
+      const filteredStudents = activeStudents.filter(s => {
+        const isAttended = Boolean(todayRec[s.id]);
+        if (window.todayStatusFilter === 'UNATTENDED' && isAttended) return false;
+        if (window.todayStatusFilter === 'ATTENDED' && !isAttended) return false;
+        if (!kw) return true;
+        const hay = `${s.name || ''} ${s.d4 || ''} ${s.grade || ''} ${s.belt || ''}`.toLowerCase();
+        return hay.includes(kw);
+      });
+
+      if (filteredStudents.length === 0) {
+        listContainer.innerHTML = '<p style="color:#94a3b8;">조건에 맞는 수련생이 없습니다.</p>';
+        return;
+      }
+
+      listContainer.innerHTML = filteredStudents.map(s => {
+        const rec = todayRec[s.id];
+        if (!rec) {
+          return `<div class="list-row">
+            <div><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || '-'} · 번호 ${s.d4 || '-'}</span></div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="badge abs">미등원</span>
+              <button class="small-btn green" type="button" onclick="selectedStudentId='${s.id}'; currentPin='${s.d4 || ''}'; confirmAttendance(); renderDrawer();">등원 처리</button>
+            </div>
+          </div>`;
+        }
+        return `<div class="list-row">
+          <div><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || '-'} · 번호 ${s.d4 || '-'}</span></div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge ok">등원 ${rec.inTime}</span>
+            ${rec.outTime ? `<span class="badge out">하원 ${rec.outTime}</span>` : ''}
+            <button class="small-btn red" type="button" onclick="cancelAttendance('${s.id}'); renderDrawer();">취소</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
     function getFilteredStudents() {
       const kw = (searchKeyword || '').trim();
       if (!kw) return students;
@@ -1370,7 +1415,10 @@
         `;
         const searchInput = document.getElementById('searchBox');
         searchInput.value = searchKeyword;
-        searchInput.addEventListener('input', () => { searchKeyword = searchInput.value; renderStudentRowsOnly(); });
+        let stuComposing = false;
+        searchInput.addEventListener('compositionstart', () => { stuComposing = true; });
+        searchInput.addEventListener('compositionend', () => { stuComposing = false; searchKeyword = searchInput.value; renderStudentRowsOnly(); });
+        searchInput.addEventListener('input', () => { searchKeyword = searchInput.value; if (!stuComposing) renderStudentRowsOnly(); });
         document.getElementById('filterPauseBtn').addEventListener('click', () => { searchKeyword = '휴관'; searchInput.value = '휴관'; renderStudentRowsOnly(); });
         document.getElementById('clearSearchBtn').addEventListener('click', () => { searchKeyword = ''; searchInput.value = ''; renderStudentRowsOnly(); });
         renderStudentRowsOnly();
@@ -1386,16 +1434,6 @@
         const outCount = checkedIds.filter(id => todayRec[id] && todayRec[id].outTime).length;
         const unattendedStudents = activeStudents.filter(s => !todayRec[s.id]);
 
-        const kw = String(window.todaySearchKeyword || '').trim().toLowerCase();
-        const filteredStudents = activeStudents.filter(s => {
-          const isAttended = Boolean(todayRec[s.id]);
-          if (window.todayStatusFilter === 'UNATTENDED' && isAttended) return false;
-          if (window.todayStatusFilter === 'ATTENDED' && !isAttended) return false;
-          if (!kw) return true;
-          const hay = `${s.name || ''} ${s.d4 || ''} ${s.grade || ''} ${s.belt || ''}`.toLowerCase();
-          return hay.includes(kw);
-        });
-
         body.innerHTML = `
           <div class="stat-grid">
             <div class="stat-box"><div class="stat-num">${checkedIds.length}명</div><div class="stat-lbl">오늘 등원</div></div>
@@ -1404,38 +1442,48 @@
             <div class="stat-box"><div class="stat-num">${activeStudents.length}명</div><div class="stat-lbl">재원 인원</div></div>
           </div>
           <div class="form-row" style="gap:8px; margin-bottom:8px;">
-            <input id="todaySearchInput" type="text" value="${window.todaySearchKeyword}" placeholder="이름, 번호(4자리), 학년/부 검색..." oninput="window.todaySearchKeyword=this.value; renderDrawer();" />
-            <button class="small-btn gray" type="button" onclick="window.todaySearchKeyword=''; renderDrawer();">초기화</button>
+            <input id="todaySearchInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="이름, 번호(4자리), 학년/부 검색..." />
+            <button class="small-btn gray" type="button" id="todayClearSearchBtn">초기화</button>
           </div>
           <div class="form-row" style="gap:6px; flex-wrap:wrap; margin-bottom:10px;">
             <button class="tab-btn ${window.todayStatusFilter === 'ALL' ? 'active' : ''}" type="button" onclick="window.todayStatusFilter='ALL'; renderDrawer();">전체 (${activeStudents.length})</button>
             <button class="tab-btn ${window.todayStatusFilter === 'UNATTENDED' ? 'active' : ''}" type="button" onclick="window.todayStatusFilter='UNATTENDED'; renderDrawer();">미등원 (${unattendedStudents.length})</button>
             <button class="tab-btn ${window.todayStatusFilter === 'ATTENDED' ? 'active' : ''}" type="button" onclick="window.todayStatusFilter='ATTENDED'; renderDrawer();">등원 (${checkedIds.length})</button>
           </div>
-          ${filteredStudents.length === 0
-            ? '<p style="color:#94a3b8;">조건에 맞는 수련생이 없습니다.</p>'
-            : filteredStudents.map(s => {
-                const rec = todayRec[s.id];
-                if (!rec) {
-                  return `<div class="list-row">
-                    <div><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || '-'} · 번호 ${s.d4 || '-'}</span></div>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <span class="badge abs">미등원</span>
-                      <button class="small-btn green" type="button" onclick="selectedStudentId='${s.id}'; currentPin='${s.d4 || ''}'; confirmAttendance(); renderDrawer();">등원 처리</button>
-                    </div>
-                  </div>`;
-                }
-                return `<div class="list-row">
-                  <div><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || '-'} · 번호 ${s.d4 || '-'}</span></div>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <span class="badge ok">등원 ${rec.inTime}</span>
-                    ${rec.outTime ? `<span class="badge out">하원 ${rec.outTime}</span>` : ''}
-                    <button class="small-btn red" type="button" onclick="cancelAttendance('${s.id}'); renderDrawer();">취소</button>
-                  </div>
-                </div>`;
-              }).join('')
-          }
+          <div id="todayRowsList"></div>
         `;
+
+        const todaySearchInput = document.getElementById('todaySearchInput');
+        if (todaySearchInput) {
+          todaySearchInput.value = window.todaySearchKeyword || '';
+          let isComposing = false;
+          todaySearchInput.addEventListener('compositionstart', () => {
+            isComposing = true;
+          });
+          todaySearchInput.addEventListener('compositionend', () => {
+            isComposing = false;
+            window.todaySearchKeyword = todaySearchInput.value;
+            renderTodayRowsOnly();
+          });
+          todaySearchInput.addEventListener('input', () => {
+            window.todaySearchKeyword = todaySearchInput.value;
+            if (!isComposing) {
+              renderTodayRowsOnly();
+            }
+          });
+        }
+        const todayClearBtn = document.getElementById('todayClearSearchBtn');
+        if (todayClearBtn) {
+          todayClearBtn.addEventListener('click', () => {
+            window.todaySearchKeyword = '';
+            if (todaySearchInput) {
+              todaySearchInput.value = '';
+              todaySearchInput.focus();
+            }
+            renderTodayRowsOnly();
+          });
+        }
+        renderTodayRowsOnly();
       } else if (activeTab === 'monthly') {
         if (typeof window.monthlyGradeFilter === 'undefined') window.monthlyGradeFilter = 'ALL';
         const days = getMonthDays(selectedMonth);

@@ -1834,6 +1834,19 @@
           + '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-act="modal-close">취소</button><button type="button" class="btn btn-primary" data-act="stu-save">저장</button></div>');
       }
 
+      function refreshAssignedNames() {
+        var byId = {};
+        students.forEach(function (s) { byId[s.id] = s.name; });
+        routes.forEach(function (r) {
+          (r.stops || []).forEach(function (st) {
+            (st.students || []).forEach(function (su) { if (byId[su.key]) su.name = byId[su.key]; });
+          });
+        });
+        events.forEach(function (ev) {
+          (ev.students || []).forEach(function (su) { if (byId[su.key]) su.name = byId[su.key]; });
+        });
+      }
+
       function syncStudentNameEverywhere(id, name) {
         var changed = false;
         routes.forEach(function (r) {
@@ -2000,6 +2013,7 @@
 
         activeRouteId = routes.length ? routes[0].id : null;
         activeEventId = events.length ? events[0].id : null;
+        refreshAssignedNames();
         renderAll();
         toast('백업을 가져왔습니다 (' + report + ')');
       }
@@ -2114,6 +2128,7 @@
           });
         }
 
+        refreshAssignedNames();
         renderAll();
         var initial = (location.hash || '').replace('#', '');
         setTab(TABS.indexOf(initial) >= 0 ? initial : 'attend');

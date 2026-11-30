@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>태권체크</title>
+  <meta name="application-name" content="태권체크" />
+  <meta name="apple-mobile-web-app-title" content="태권체크" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#f4f7fb" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --bg-soft: #eef3f9;
+      --card: #ffffff;
+      --card-elev: #f8fafc;
+      --primary: #2563eb;
+      --primary-bright: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --gold: #d97706;
+      --text: #0f172a;
+      --text-sub: #334155;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --err-bg: #fee2e2;
+      --err-fg: #991b1b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: linear-gradient(180deg, #f9fbff 0%, #f1f5fb 100%);
+      color: var(--text); overflow: hidden;
+    }
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #090d16 0%, #1e293b 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #ffffff;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #splash-screen.hide {
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+    .splash-logo { width: 124px; height: 124px; animation: popIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .splash-title { margin-top: 18px; font-size: 34px; font-weight: 900; letter-spacing: 2px; color: #ffffff; animation: fadeUp 0.65s ease 0.15s both; }
+    .splash-sub { margin-top: 6px; font-size: 14px; color: #94a3b8; letter-spacing: 0.5px; animation: fadeUp 0.65s ease 0.28s both; }
+    @keyframes popIn { 0% { transform: scale(0.72); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes fadeUp { 0% { transform: translateY(10px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+    .app-container {
+      display: flex; flex-direction: column; height: 100dvh; width: 100vw;
+      padding: env(safe-area-inset-top, 8px) env(safe-area-inset-right, 14px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 14px);
+    }
+    header { display: flex; align-items: center; justify-content: space-between; height: 54px; padding: 0 6px; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; }
+    .brand-title { font-size: 21px; font-weight: 900; color: #ffffff; letter-spacing: -0.4px; }
+    .clock-badge {
+      background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+      font-weight: 800; font-size: 15px; padding: 6px 14px; border-radius: 999px; font-variant-numeric: tabular-nums;
+    }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .pill-btn {
+      border: 1.5px solid #334155; background: #1e293b; color: #e2e8f0;
+      font-weight: 800; font-size: 14px; padding: 8px 14px; border-radius: 999px;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .pill-btn.active { background: #172554; border-color: #3b82f6; color: #93c5fd; }
+    .menu-btn {
+      width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #334155;
+      background: #1e293b; font-size: 22px; font-weight: 900; color: #ffffff;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    main { flex: 1; display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; min-height: 0; padding-bottom: 4px; }
+    .panel {
+      background: var(--card); border-radius: 20px; border: 1.5px solid var(--border);
+      padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); min-height: 0;
+    }
+    .pin-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      padding: 4px 0;
+    }
+    .pin-box {
+      height: 62px; border-radius: 14px; border: 2px solid #475569; background: #0f172a;
+      display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: #ffffff;
+      transition: all 0.14s ease;
+    }
+    .pin-box.active { border-color: #60a5fa; background: #172554; box-shadow: 0 0 0 2px rgba(59,130,246,0.25); }
+    .pin-box.shake { border-color: #f87171; background: #450a0a; color: #fca5a5; animation: shakeX 0.35s ease; }
+    @keyframes shakeX { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .pin-hint { font-size: 13px; color: var(--muted); text-align: center; margin-top: 6px; font-weight: 600; }
+    .candidate-area { flex: 1; display: flex; flex-direction: column; justify-content: center; margin: 8px 0; min-height: 0; }
+    .candidate-label { font-size: 13px; font-weight: 800; color: var(--text-sub); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .candidate-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 155px; }
+    .candidate-card {
+      position: relative; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-radius: 14px; border: 2px solid #334155; background: #0f172a; cursor: pointer; transition: all 0.15s;
+    }
+    .candidate-card.selected { border-color: #3b82f6; background: #172554; }
+    .candidate-card .name { font-size: 20px; font-weight: 900; color: #ffffff; }
+    .candidate-card .meta { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .checked-dot {
+      position: absolute; top: 8px; right: 10px; display: inline-flex; align-items: center; gap: 5px;
+      background: #1e3a8a; color: #bfdbfe; border: 1.5px solid #60a5fa; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    }
+    .checked-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; }
+    .status-banner {
+      padding: 10px 14px; border-radius: 12px; background: #0f172a; border: 1px solid #334155;
+      font-size: 15px; font-weight: 800; text-align: center; color: #e2e8f0;
+    }
+    .status-banner.ok { background: var(--ok-bg); border-color: #10b981; color: var(--ok-fg); }
+    .status-banner.warn { background: var(--warn-bg); border-color: #f59e0b; color: var(--warn-fg); }
+    .status-banner.err { background: var(--err-bg); border-color: #ef4444; color: var(--err-fg); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; }
+    .key-btn {
+      border: 1.5px solid #475569; border-radius: 14px; background: #273549;
+      font-size: 26px; font-weight: 900; color: #ffffff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #0f172a;
+    }
+    .key-btn:active { transform: translateY(2px); box-shadow: none; background: #334155; }
+    .key-btn.sub { font-size: 17px; font-weight: 800; background: #162033; color: #cbd5e1; }
+    .confirm-btn {
+      margin-top: 10px; height: 58px; border: none; border-radius: 16px;
+      background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%); color: #ffffff; font-size: 22px; font-weight: 900;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45); flex-shrink: 0;
+    }
+    .confirm-btn:disabled { background: #334155; color: #64748b; box-shadow: none; cursor: not-allowed; }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); z-index: 100; display: none; justify-content: flex-end; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(760px, 96vw); height: 100%; background: #1e293b; color: var(--text);
+      border-left: 1.5px solid #334155; display: flex; flex-direction: column; padding: 16px;
+      box-shadow: -8px 0 28px rgba(0,0,0,0.5);
+    }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #334155; }
+    .drawer-tabs { display: flex; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+    .tab-btn { padding: 7px 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #cbd5e1; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .tab-btn.active { background: #2563eb; color: #fff; border-color: #60a5fa; }
+    .drawer-body { flex: 1; overflow-y: auto; font-size: 14px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 900; color: #60a5fa; }
+    .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .list-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; border-bottom: 1px solid #334155; gap: 8px; flex-wrap: wrap; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .badge.ok { background: #064e3b; color: #6ee7b7; border: 1px solid #10b981; }
+    .badge.out { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+    .badge.pause { background: #78350f; color: #fcd34d; border: 1px solid #f59e0b; }
+    .badge.abs { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; }
+    .form-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+    .form-row input, .form-row select, .form-row textarea {
+      flex: 1; min-width: 90px; padding: 8px 10px; border: 1px solid #475569;
+      background: #0f172a; color: #ffffff; border-radius: 10px; font-size: 14px;
+      user-select: text; -webkit-user-select: text;
+    }
+    .small-btn { padding: 7px 11px; border-radius: 9px; border: none; background: #2563eb; color: #fff; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .small-btn.gray { background: #475569; }
+    .small-btn.red { background: #dc2626; }
+    .small-btn.green { background: #059669; }
+    .small-btn.amber { background: #d97706; }
+    .pin-edit-input { width: 66px; padding: 5px 6px; border: 1.5px solid #60a5fa; border-radius: 8px; background: #0f172a; color: #ffffff; font-weight: 800; text-align: center; font-size: 13px; }
+    .phone-edit-input { width: 122px; padding: 5px 8px; border: 1px solid #475569; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-weight: 700; font-size: 12px; }
+    .matrix-wrap { overflow: auto; border: 1px solid #334155; border-radius: 12px; background: #0f172a; max-height: 330px; }
+    table.matrix-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12px; }
+    table.matrix-table th, table.matrix-table td { border: 1px solid #1e293b; padding: 5px 6px; text-align: center; white-space: nowrap; }
+    table.matrix-table th { background: #162033; color: #e2e8f0; position: sticky; top: 0; z-index: 2; }
+    table.matrix-table td.name-col { position: sticky; left: 0; background: #1e293b; color: #ffffff; font-weight: 800; text-align: left; z-index: 1; }
+    .day-hit { color: #34d399; font-weight: 900; }
+    .day-out { color: #60a5fa; font-weight: 900; }
+    .info-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .toast-msg {
+      display: none; padding: 8px 12px; border-radius: 10px; margin-bottom: 8px;
+      background: #064e3b; border: 1px solid #10b981; color: #6ee7b7;
+      font-weight: 800; font-size: 13px;
+    }
+    .toast-msg.show { display: block; }
+    /* 화사한 화이트 테마 + 유치부 큰 숫자 최적화 */
+    header {
+      height: 58px;
+      padding: 0 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    header .brand-title {
+      color: #0f172a;
+      font-size: 21px;
+      font-weight: 900;
+    }
+    .clock-badge {
+      background: #ffffff;
+      color: #1d4ed8;
+      border: 1.5px solid #cbd5e1;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .pill-btn {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+    }
+    .pill-btn.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .menu-btn {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1.5px solid #dbe4f0;
+      border-radius: 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    /* 입력된 4자리 숫자 박스 정사각형 + 큼직하게 */
+    .pin-box {
+      width: 128px;
+      height: 128px;
+      flex: 0 0 128px;
+      background: #f8fafc;
+      border: 3px solid #64748b;
+      border-radius: 22px;
+      color: #0f172a;
+      font-size: 64px;
+      font-weight: 900;
+      box-shadow: none;
+    }
+    .pin-box.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+    .pin-box.shake {
+      background: #fef2f2;
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+    .pin-hint {
+      font-size: 14px;
+      color: #475569;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .candidate-card {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 13px 16px;
+    }
+    .candidate-card.selected {
+      background: #eff6ff;
+      border-color: #2563eb;
+    }
+    .candidate-card .name {
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 900;
+    }
+    .checked-dot {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1.5px solid #60a5fa;
+      font-size: 12px;
+    }
+    .status-banner {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 12px 14px;
+      border-radius: 13px;
+    }
+    /* 키패드: 메인 흰색 화면과 구분되는 소프트 블루-그레이 판 + 아주 큰 숫자 키 */
+    .keypad {
+      background: #eef3f9;
+      padding: 10px;
+      border-radius: 18px;
+      border: 1.5px solid #d5e0ee;
+      gap: 9px;
+    }
+    .key-btn {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #93c5fd;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #bfdbfe;
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .key-btn:hover {
+      background: #eff6ff;
+      border-color: #3b82f6;
+    }
+    .key-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #93c5fd;
+      background: #dbeafe;
+    }
+    .key-btn.sub {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: 2px solid #94a3b8;
+      box-shadow: 0 4px 0 #94a3b8;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+    .key-btn.sub:hover {
+      background: #cbd5e1;
+    }
+    .confirm-btn {
+      height: 62px;
+      font-size: 24px;
+      font-weight: 900;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .drawer {
+      background: #ffffff;
+      color: #0f172a;
+      border-left: 1.5px solid #cbd5e1;
+    }
+    .drawer-header { border-bottom-color: #e2e8f0; }
+    .tab-btn { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .tab-btn.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+    .stat-box { background: #f8fafc; border-color: #cbd5e1; }
+    .stat-num { color: #1d4ed8; font-size: 24px; }
+    .list-row { border-bottom-color: #e2e8f0; }
+    .badge.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .badge.out { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+    .badge.pause { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .badge.abs { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .form-row input, .form-row select, .form-row textarea {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+    .pin-edit-input { background: #ffffff; color: #0f172a; border-color: #2563eb; font-size: 15px; }
+    .phone-edit-input { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    .matrix-wrap { background: #ffffff; border-color: #cbd5e1; }
+    table.matrix-table th, table.matrix-table td { border-color: #e2e8f0; }
+    table.matrix-table th { background: #f1f5f9; color: #0f172a; }
+    table.matrix-table td.name-col { background: #f8fafc; color: #0f172a; }
+    .day-hit { color: #059669; }
+    .day-out { color: #2563eb; }
+    .info-card { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+    .toast-msg { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .date-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .date-toolbar input[type="date"] {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .date-toolbar .small-btn {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 4px 9px;
+    }
+
+
+    /* 갤럭시폰 등 가로 화면(짧은 높이 / 모바일 가로)에서 오른쪽 키패드 및 하단 버튼이 잘리지 않게 맞춤 */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .app-container {
+        padding: 4px 8px 6px 8px;
+      }
+      header {
+        height: 42px;
+        margin-bottom: 4px;
+        padding: 0 2px;
+      }
+      header .brand-title {
+        font-size: 16px;
+      }
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+      }
+      .clock-badge {
+        font-size: 12px;
+        padding: 4px 10px;
+      }
+      .pill-btn {
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      .menu-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+      main {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: 8px;
+        padding-bottom: 0;
+      }
+      .panel {
+        padding: 8px 10px;
+        border-radius: 16px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .pin-row {
+        gap: 8px;
+        padding: 2px 0;
+      }
+      .pin-box {
+        width: clamp(58px, 11vw, 84px);
+        height: clamp(58px, 11vw, 84px);
+        flex: 0 0 auto;
+        font-size: clamp(32px, 6vw, 46px);
+        border-radius: 14px;
+      }
+      .pin-hint {
+        font-size: 11px;
+        margin-top: 3px;
+      }
+      .candidate-area {
+        margin: 4px 0;
+      }
+      .candidate-label {
+        font-size: 11px;
+        margin-bottom: 3px;
+      }
+      .candidate-list {
+        max-height: 76px;
+        gap: 4px;
+      }
+      .candidate-card {
+        padding: 7px 10px;
+        border-radius: 10px;
+      }
+      .candidate-card .name {
+        font-size: 16px;
+      }
+      .status-banner {
+        font-size: 12px;
+        padding: 6px 10px;
+        border-radius: 10px;
+      }
+      .keypad {
+        padding: 6px;
+        gap: 5px;
+        border-radius: 14px;
+        min-height: 0;
+      }
+      .key-btn {
+        font-size: clamp(22px, 4.4vh, 32px);
+        border-radius: 11px;
+        box-shadow: 0 2px 0 #bfdbfe;
+        min-height: 0;
+      }
+      .key-btn.sub {
+        font-size: clamp(15px, 3vh, 22px);
+        box-shadow: 0 2px 0 #94a3b8;
+      }
+      .confirm-btn {
+        margin-top: 6px;
+        height: 40px;
+        font-size: 17px;
+        border-radius: 12px;
+      }
+    }
+  
+    /* 세로 모드(Portrait): 헤더/날짜 컨트롤이 넘치지 않고 상단 입력/상태·하단 키패드가 한 화면에 들어오게 구성 */
+    @media (orientation: portrait) {
+      .app-container {
+        padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 8px);
+      }
+      header {
+        height: auto;
+        min-height: 46px;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 2px 4px;
+        margin-bottom: 6px;
+      }
+      .brand {
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: 100%;
+      }
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+      }
+      header .brand-title {
+        font-size: 16px;
+      }
+      .clock-badge {
+        font-size: 12px;
+        padding: 4px 9px;
+      }
+      .date-toolbar {
+        padding: 3px 8px;
+        font-size: 11px;
+        gap: 4px;
+        border-radius: 12px;
+      }
+      .date-toolbar input[type="date"] {
+        font-size: 11px;
+        padding: 2px 5px;
+      }
+      .header-actions {
+        gap: 6px;
+      }
+      .pill-btn {
+        font-size: 12px;
+        padding: 5px 9px;
+      }
+      .menu-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
+        padding-bottom: 0;
+      }
+      .panel {
+        padding: 10px 12px;
+        border-radius: 16px;
+        min-width: 0;
+        min-height: 0;
+      }
+      .pin-row {
+        gap: 8px;
+        padding: 2px 0;
+      }
+      .pin-box {
+        width: clamp(54px, 18vw, 76px);
+        height: clamp(54px, 18vw, 76px);
+        flex: 0 0 auto;
+        font-size: clamp(28px, 9vw, 42px);
+        border-radius: 14px;
+      }
+      .pin-hint {
+        font-size: 11px;
+        margin-top: 4px;
+      }
+      .candidate-area {
+        margin: 6px 0;
+      }
+      .candidate-label {
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      .candidate-list {
+        max-height: 92px;
+        gap: 5px;
+      }
+      .candidate-card {
+        padding: 8px 12px;
+        border-radius: 12px;
+      }
+      .candidate-card .name {
+        font-size: 17px;
+      }
+      .status-banner {
+        font-size: 13px;
+        padding: 8px 10px;
+        border-radius: 11px;
+      }
+      .keypad {
+        padding: 8px;
+        gap: 6px;
+        border-radius: 14px;
+        min-height: 0;
+      }
+      .key-btn {
+        font-size: clamp(24px, 4.5vh, 34px);
+        border-radius: 12px;
+        box-shadow: 0 3px 0 #bfdbfe;
+        min-height: 0;
+      }
+      .key-btn.sub {
+        font-size: clamp(16px, 3vh, 22px);
+        box-shadow: 0 3px 0 #94a3b8;
+      }
+      .confirm-btn {
+        margin-top: 8px;
+        height: 48px;
+        font-size: 19px;
+        border-radius: 13px;
+      }
+    }
+
+  
+    /* v6: 두 번째 화면(7000_2.jpg) 스타일·비율·정렬 정밀 적용 */
+    .date-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .date-toolbar input[type="date"] {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .date-toolbar .small-btn {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    @media (orientation: landscape) and (max-height: 620px) {
+      .app-container {
+        padding: 8px 14px;
+      }
+      header {
+        height: 48px;
+        margin-bottom: 8px;
+        padding: 0 4px;
+        border-bottom: none;
+      }
+      .brand {
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .brand-icon {
+        width: 34px;
+        height: 34px;
+      }
+      header .brand-title {
+        font-size: 19px;
+      }
+      .clock-badge {
+        font-size: 14px;
+        padding: 5px 12px;
+      }
+      .date-toolbar {
+        padding: 4px 10px;
+        font-size: 13px;
+        gap: 6px;
+      }
+      .pill-btn {
+        font-size: 13px;
+        padding: 6px 12px;
+      }
+      .menu-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+      }
+      main {
+        grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+        gap: 12px;
+        padding-bottom: 0;
+      }
+      .panel {
+        padding: 14px 16px;
+        border-radius: 20px;
+        justify-content: space-between;
+        min-width: 0;
+        min-height: 0;
+      }
+      .pin-row {
+        gap: 10px;
+        padding: 2px 6px;
+      }
+      .pin-box {
+        width: clamp(64px, 9.2vw, 88px);
+        height: clamp(64px, 9.2vw, 88px);
+        flex: 0 0 auto;
+        font-size: clamp(32px, 4.8vw, 44px);
+        border-radius: 16px;
+        border-width: 2.5px;
+      }
+      .pin-hint {
+        display: none;
+      }
+      .candidate-area {
+        flex: 1;
+        margin: 8px 0;
+        justify-content: center;
+      }
+      .candidate-label {
+        display: none;
+      }
+      .candidate-list {
+        max-height: none;
+        height: 100%;
+        justify-content: center;
+      }
+      #candidateList > div {
+        font-size: 20px !important;
+        color: #1e293b !important;
+        font-weight: 700 !important;
+        padding: 12px 0 !important;
+      }
+      .status-banner {
+        display: none;
+      }
+      .keypad {
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 8px;
+        gap: 8px;
+        min-height: 0;
+      }
+      .key-btn {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1.5px solid #bfdbfe;
+        border-radius: 14px;
+        box-shadow: none;
+        font-size: clamp(28px, 5.2vh, 38px);
+        font-weight: 800;
+        min-height: 0;
+      }
+      .key-btn.sub {
+        background: #e2e8f0;
+        color: #0f172a;
+        border: 1.5px solid #cbd5e1;
+        box-shadow: none;
+        font-size: clamp(18px, 3.3vh, 24px);
+        font-weight: 800;
+      }
+      .confirm-btn {
+        margin-top: 10px;
+        height: 52px;
+        font-size: 21px;
+        font-weight: 800;
+        border-radius: 14px;
+        background: #334155;
+        box-shadow: none;
+      }
+      .confirm-btn:not(:disabled) {
+        background: #2563eb;
+      }
+    }
+
+    @media (orientation: portrait) {
+      .app-container {
+        padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 10px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 10px);
+      }
+      header {
+        height: auto;
+        min-height: 46px;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 2px 4px;
+        margin-bottom: 6px;
+      }
+      .brand {
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: 100%;
+      }
+      .brand-icon {
+        width: 28px;
+        height: 28px;
+      }
+      header .brand-title {
+        font-size: 16px;
+      }
+      .clock-badge {
+        font-size: 12px;
+        padding: 4px 9px;
+      }
+      .date-toolbar {
+        padding: 3px 8px;
+        font-size: 11px;
+        gap: 4px;
+        border-radius: 12px;
+      }
+      .date-toolbar input[type="date"] {
+        font-size: 11px;
+        padding: 2px 5px;
+      }
+      .header-actions {
+        gap: 6px;
+      }
+      .pill-btn {
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      .menu-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
+        padding-bottom: 0;
+      }
+      .panel {
+        padding: 10px 12px;
+        border-radius: 16px;
+        min-width: 0;
+        min-height: 0;
+      }
+      .pin-row {
+        gap: 8px;
+        padding: 2px 0;
+      }
+      .pin-box {
+        width: clamp(58px, 17.5vw, 80px);
+        height: clamp(58px, 17.5vw, 80px);
+        flex: 0 0 auto;
+        font-size: clamp(30px, 8.8vw, 44px);
+        border-radius: 14px;
+      }
+      .pin-hint {
+        font-size: 11px;
+        margin-top: 4px;
+      }
+      .candidate-area {
+        margin: 6px 0;
+      }
+      .candidate-label {
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      .candidate-list {
+        max-height: 92px;
+        gap: 5px;
+      }
+      .candidate-card {
+        padding: 8px 12px;
+        border-radius: 12px;
+      }
+      .candidate-card .name {
+        font-size: 17px;
+      }
+      .status-banner {
+        font-size: 13px;
+        padding: 8px 10px;
+        border-radius: 11px;
+      }
+      .keypad {
+        padding: 8px;
+        gap: 6px;
+        border-radius: 14px;
+        min-height: 0;
+      }
+      .key-btn {
+        font-size: clamp(26px, 4.8vh, 36px);
+        border-radius: 12px;
+      }
+      .key-btn.sub {
+        font-size: clamp(18px, 3.2vh, 24px);
+      }
+      .confirm-btn {
+        margin-top: 8px;
+        height: 48px;
+        font-size: 19px;
+        border-radius: 13px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div id="splash-screen">
+    <svg class="splash-logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+      <rect x="16" y="16" width="480" height="480" rx="108" fill="#ffffff" fill-opacity="0.08" stroke="#475569" stroke-width="6"/>
+      <path d="M148 135 L68 205 L108 252 L162 206 Z" fill="#ffffff"/>
+      <path d="M364 135 L444 205 L404 252 L350 206 Z" fill="#f8fafc"/>
+      <path d="M148 135 L208 112 L256 175 L304 112 L364 135 L354 388 L158 388 Z" fill="#ffffff"/>
+      <path d="M202 112 L256 238 L310 112 L328 120 L256 282 L184 120 Z" fill="#0f172a"/>
+      <rect x="152" y="286" width="208" height="30" rx="6" fill="#0f172a"/>
+      <path d="M242 310 L206 392 L234 402 L262 318 Z" fill="#0f172a"/>
+      <path d="M270 310 L306 392 L278 402 L250 318 Z" fill="#1e293b"/>
+      <rect x="234" y="280" width="44" height="42" rx="10" fill="#020617" stroke="#64748b" stroke-width="3"/>
+    </svg>
+    <div class="splash-title">태권체크</div>
+    <div class="splash-sub">태권도장 스마트 출석 시스템</div>
+  </div>
+  <div class="app-container">
+    <header>
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="16" width="480" height="480" rx="108" fill="#0f172a"/>
+          <path d="M148 135 L68 205 L108 252 L162 206 Z" fill="#ffffff"/>
+          <path d="M364 135 L444 205 L404 252 L350 206 Z" fill="#f8fafc"/>
+          <path d="M148 135 L208 112 L256 175 L304 112 L364 135 L354 388 L158 388 Z" fill="#ffffff"/>
+          <path d="M202 112 L256 238 L310 112 L328 120 L256 282 L184 120 Z" fill="#0f172a"/>
+          <rect x="152" y="286" width="208" height="30" rx="6" fill="#0f172a"/>
+          <path d="M242 310 L206 392 L234 402 L262 318 Z" fill="#0f172a"/>
+          <path d="M270 310 L306 392 L278 402 L250 318 Z" fill="#1e293b"/>
+          <rect x="234" y="280" width="44" height="42" rx="10" fill="#020617" stroke="#64748b" stroke-width="3"/>
+        </svg>
+        <span class="brand-title">태권체크</span>
+        <span class="clock-badge" id="clock">00:00:00</span>
+        <div class="date-toolbar" id="dateToolbar">
+          <span id="todayDateText">오늘: -</span>
+          <input type="date" id="activeDateInput" aria-label="기준 날짜 설정" onchange="setActiveDate(this.value)" />
+          <button class="small-btn" type="button" onclick="resetActiveDateToToday()">오늘</button>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn active" id="ttsBtn" onclick="toggleTTS()">🔊 음성 ON</button>
+        <button class="menu-btn" onclick="openDrawer()" aria-label="메뉴">=</button>
+      </div>
+    </header>
+    <main>
+      <section class="panel">
+        <div>
+          <div class="pin-row" id="pinRow">
+            <div class="pin-box active"></div>
+            <div class="pin-box"></div>
+            <div class="pin-box"></div>
+            <div class="pin-box"></div>
+          </div>
+          <div class="pin-hint">출석번호 4자리를 누른 뒤 [출석 확인]을 눌러주세요 (등원 후 30분 뒤 하원 처리)</div>
+        </div>
+        <div class="candidate-area">
+          <div class="candidate-label">
+            <span>수련생 선택 (동일 번호 시 선택)</span>
+            <span id="matchCount">0명</span>
+          </div>
+          <div class="candidate-list" id="candidateList">
+            <div style="text-align:center; color:#64748b; padding:24px 0; font-weight:700;">
+              번호를 입력해 주세요
+            </div>
+          </div>
+        </div>
+        <div class="status-banner" id="statusBanner">대기 중 · 번호를 입력해 주세요</div>
+      </section>
+      <section class="panel">
+        <div class="keypad">
+          <button class="key-btn" onclick="pressDigit('1')">1</button>
+          <button class="key-btn" onclick="pressDigit('2')">2</button>
+          <button class="key-btn" onclick="pressDigit('3')">3</button>
+          <button class="key-btn" onclick="pressDigit('4')">4</button>
+          <button class="key-btn" onclick="pressDigit('5')">5</button>
+          <button class="key-btn" onclick="pressDigit('6')">6</button>
+          <button class="key-btn" onclick="pressDigit('7')">7</button>
+          <button class="key-btn" onclick="pressDigit('8')">8</button>
+          <button class="key-btn" onclick="pressDigit('9')">9</button>
+          <button class="key-btn sub" onclick="clearPin()">전체지움</button>
+          <button class="key-btn" onclick="pressDigit('0')">0</button>
+          <button class="key-btn sub" onclick="backspacePin()">← 지움</button>
+        </div>
+        <button class="confirm-btn" id="confirmBtn" disabled onclick="confirmAttendance()">출석 확인</button>
+      </section>
+    </main>
+  </div>
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer">
+      <div class="drawer-header">
+        <strong style="font-size:18px;">태권체크 관리 메뉴</strong>
+        <button class="small-btn gray" onclick="closeDrawer()">닫기 ✕</button>
+      </div>
+      <div class="drawer-tabs">
+        <button class="tab-btn active" onclick="switchTab('today', this)">오늘 등·하원</button>
+        <button class="tab-btn" onclick="switchTab('monthly', this)">월별 출석현황·저장</button>
+        <button class="tab-btn" onclick="switchTab('students', this)">수련생·번호·휴관</button>
+        <button class="tab-btn" onclick="switchTab('sms', this)">보호자 문자 연동</button>
+        <button class="tab-btn" onclick="switchTab('absent', this)">장기 결석자</button>
+        <button class="tab-btn" onclick="switchTab('backup', this)">백업·복원</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const sp = document.getElementById('splash-screen');
+        if (sp) sp.classList.add('hide');
+      }, 1200);
+      
+      if (screen && screen.orientation && typeof screen.orientation.lock === 'function') {
+        try { screen.orientation.unlock(); } catch (e) {}
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+
+    const INITIAL_ROSTER = [{"id": "S001", "num": 1, "name": "수련생1", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0001", "status": "휴관중", "lastDate": ""}, {"id": "S002", "num": 2, "name": "수련생2", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0002", "status": "휴관중", "lastDate": ""}, {"id": "S003", "num": 3, "name": "수련생3", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0003", "status": "유지", "lastDate": ""}, {"id": "S004", "num": 4, "name": "수련생4", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0004", "status": "유지", "lastDate": ""}, {"id": "S005", "num": 5, "name": "수련생5", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0005", "status": "유지", "lastDate": ""}, {"id": "S006", "num": 6, "name": "수련생6", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0006", "status": "유지", "lastDate": ""}, {"id": "S007", "num": 7, "name": "수련생7", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0007", "status": "유지", "lastDate": ""}, {"id": "S008", "num": 8, "name": "수련생8", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0008", "status": "유지", "lastDate": ""}, {"id": "S009", "num": 9, "name": "수련생9", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0009", "status": "유지", "lastDate": ""}, {"id": "S010", "num": 10, "name": "수련생10", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0010", "status": "유지", "lastDate": ""}, {"id": "S011", "num": 11, "name": "수련생11", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0011", "status": "유지", "lastDate": ""}, {"id": "S012", "num": 12, "name": "수련생12", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0012", "status": "유지", "lastDate": ""}, {"id": "S013", "num": 13, "name": "수련생13", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0013", "status": "유지", "lastDate": ""}, {"id": "S014", "num": 14, "name": "수련생14", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0014", "status": "유지", "lastDate": ""}, {"id": "S015", "num": 15, "name": "수련생15", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0015", "status": "유지", "lastDate": ""}, {"id": "S016", "num": 16, "name": "수련생16", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0016", "status": "유지", "lastDate": ""}, {"id": "S017", "num": 17, "name": "수련생17", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0017", "status": "유지", "lastDate": ""}, {"id": "S018", "num": 18, "name": "수련생18", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0018", "status": "유지", "lastDate": ""}, {"id": "S019", "num": 19, "name": "수련생19", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0019", "status": "유지", "lastDate": ""}, {"id": "S020", "num": 20, "name": "수련생20", "belt": "흰띠", "nextBelt": "", "grade": "1", "phone": "", "d4": "0020", "status": "유지", "lastDate": ""}];
+    let students = JSON.parse(localStorage.getItem('tk_students_v3') || 'null') || INITIAL_ROSTER;
+    let attendanceLog = JSON.parse(localStorage.getItem('tk_attendance_v3') || '{}');
+    let smsConfig = Object.assign({
+      autoSmsUrl: '',
+      checkInOnly: true,
+      inTemplate: '[태권체크] {name} 수련생이 {time}에 등원하였습니다.',
+      outTemplate: '[태권체크] {name} 수련생이 {time}에 하원하였습니다.'
+    }, JSON.parse(localStorage.getItem('tk_sms_cfg_v1') || 'null') || {});
+    let activeDate = todayKey();
+    let lastKnownTodayKey = todayKey();
+    let isManualDateOverride = false;
+    let ttsEnabled = true;
+    let currentPin = '';
+    let selectedStudentId = null;
+    let searchKeyword = '';
+    let activeTab = 'today';
+    let selectedMonth = (() => {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    })();
+
+    function formatKoreanDayLabel(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const week = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
+      return `${dateStr} (${week})`;
+    }
+    function syncDateUI() {
+      const tKey = todayKey();
+      if (!activeDate) activeDate = tKey;
+      if (tKey !== lastKnownTodayKey) {
+        const prevToday = lastKnownTodayKey;
+        lastKnownTodayKey = tKey;
+        if (!isManualDateOverride || activeDate === prevToday) {
+          isManualDateOverride = false;
+          activeDate = tKey;
+          renderPin();
+          if (document.getElementById('drawerBackdrop') && document.getElementById('drawerBackdrop').classList.contains('open')) {
+            renderDrawer();
+          }
+        }
+      }
+      const el = document.getElementById('todayDateText');
+      if (el) {
+        el.textContent = activeDate === tKey
+          ? `오늘: ${formatKoreanDayLabel(tKey)}`
+          : `오늘: ${formatKoreanDayLabel(tKey)} · 기준: ${formatKoreanDayLabel(activeDate)}`;
+      }
+      const inp = document.getElementById('activeDateInput');
+      if (inp && inp.value !== activeDate) inp.value = activeDate;
+    }
+    function setActiveDate(val) {
+      const tKey = todayKey();
+      activeDate = val || tKey;
+      isManualDateOverride = (activeDate !== tKey);
+      syncDateUI();
+      renderPin();
+      if (document.getElementById('drawerBackdrop') && document.getElementById('drawerBackdrop').classList.contains('open')) {
+        renderDrawer();
+      }
+    }
+    function resetActiveDateToToday() {
+      isManualDateOverride = false;
+      setActiveDate(todayKey());
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+    function saveAll() {
+      localStorage.setItem('tk_students_v3', JSON.stringify(students));
+      localStorage.setItem('tk_attendance_v3', JSON.stringify(attendanceLog));
+      localStorage.setItem('tk_sms_cfg_v1', JSON.stringify(smsConfig));
+    }
+    function updateClock() {
+      const d = new Date();
+      document.getElementById('clock').textContent =
+        String(d.getHours()).padStart(2,'0') + ':' +
+        String(d.getMinutes()).padStart(2,'0') + ':' +
+        String(d.getSeconds()).padStart(2,'0');
+    }
+    setInterval(() => { updateClock(); syncDateUI(); }, 1000);
+    updateClock();
+    syncDateUI();
+    function speak(text) {
+      if (!ttsEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      window.speechSynthesis.speak(u);
+    }
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('ttsBtn');
+      btn.textContent = ttsEnabled ? '🔊 음성 ON' : '🔇 음성 OFF';
+      btn.classList.toggle('active', ttsEnabled);
+    }
+    function setBanner(msg, type = '') {
+      const b = document.getElementById('statusBanner');
+      b.textContent = msg;
+      b.className = 'status-banner ' + type;
+    }
+    function triggerMismatchReset() {
+      const boxes = document.querySelectorAll('#pinRow .pin-box');
+      boxes.forEach(box => { box.classList.remove('active'); box.classList.add('shake'); });
+      setBanner('일치하는 번호가 없습니다. 빈칸으로 초기화됩니다.', 'err');
+      setTimeout(() => {
+        currentPin = '';
+        selectedStudentId = null;
+        boxes.forEach(box => box.classList.remove('shake'));
+        renderPin();
+      }, 700);
+    }
+    function isPausedStudent(s) {
+      const st = String(s.status || '').trim();
+      return st === '휴관중' || st === '휴관' || st.includes('휴관');
+    }
+    function makeFourDigitFromPhone(phoneVal) {
+      const digits = String(phoneVal || '').replace(/\D/g, '');
+      if (!digits) return '';
+      return digits.length >= 4 ? digits.slice(-4) : digits.padStart(4, '0');
+    }
+    function showStudentToast(msg) {
+      const el = document.getElementById('studentToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+    function renderPin() {
+      const boxes = document.querySelectorAll('#pinRow .pin-box');
+      boxes.forEach((box, idx) => {
+        box.textContent = currentPin[idx] || '';
+        box.classList.toggle('active', idx === currentPin.length);
+      });
+      const listEl = document.getElementById('candidateList');
+      const countEl = document.getElementById('matchCount');
+      const confirmBtn = document.getElementById('confirmBtn');
+      if (currentPin.length < 4) {
+        selectedStudentId = null;
+        countEl.textContent = '0명';
+        confirmBtn.disabled = true;
+        listEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:24px 0; font-weight:700;">번호를 입력해 주세요</div>';
+        return;
+      }
+      const matches = students.filter(s => s.d4 === currentPin);
+      countEl.textContent = matches.length + '명';
+      if (matches.length === 0) {
+        selectedStudentId = null;
+        confirmBtn.disabled = true;
+        listEl.innerHTML = '<div style="text-align:center; color:#fca5a5; padding:24px 0; font-weight:800;">일치하는 번호가 없습니다 · 초기화 중</div>';
+        triggerMismatchReset();
+        return;
+      }
+      if (!selectedStudentId || !matches.some(m => m.id === selectedStudentId)) selectedStudentId = matches[0].id;
+      const todayRec = attendanceLog[activeDate || todayKey()] || {};
+      listEl.innerHTML = matches.map((s, idx) => {
+        const rec = todayRec[s.id];
+        const isSel = s.id === selectedStudentId;
+        const pausedLabel = isPausedStudent(s) ? '휴관' : s.status;
+        const metaInfo = [s.grade, pausedLabel].filter(Boolean).join(' · ');
+        const tagText = rec ? (rec.outTime ? `등원 ${rec.inTime} · 하원 ${rec.outTime}` : `등원 ${rec.inTime} · 취소`) : '';
+        return `
+          <div class="candidate-card ${isSel ? 'selected' : ''}" onclick="selectCandidate('${s.id}')">
+            ${rec ? `<span class="checked-dot" onclick="event.stopPropagation(); cancelAttendance('${s.id}')">${tagText}</span>` : ''}
+            <div>
+              <div class="name">${idx + 1}. ${s.name}</div>
+              <div class="meta">${metaInfo}</div>
+            </div>
+            <div style="font-weight:800; color:${isSel ? '#60a5fa' : '#64748b'};">${isSel ? '선택됨' : '선택'}</div>
+          </div>
+        `;
+      }).join('');
+      confirmBtn.disabled = false;
+      const selObj = matches.find(m => m.id === selectedStudentId);
+      if (matches.length > 1) {
+        setBanner(`동일 번호 ${matches.length}명 표시됨 · 대상 선택 후 [출석 확인] (${selObj.name} 선택됨)`);
+      } else {
+        setBanner(`${selObj.name} 수련생 선택됨 · [출석 확인]을 눌러주세요`);
+      }
+    }
+    function selectCandidate(id) { selectedStudentId = id; renderPin(); }
+    function pressDigit(d) { if (currentPin.length < 4) { currentPin += d; renderPin(); } }
+    function backspacePin() { currentPin = currentPin.slice(0, -1); if (currentPin.length < 4) setBanner('대기 중 · 번호를 입력해 주세요'); renderPin(); }
+    function clearPin() { currentPin = ''; selectedStudentId = null; setBanner('대기 중 · 번호를 입력해 주세요'); renderPin(); }
+    function confirmAttendance() {
+      if (!selectedStudentId) return;
+      const st = students.find(s => s.id === selectedStudentId);
+      if (!st) return;
+      if (isPausedStudent(st)) {
+        setBanner(`${st.name} 수련생은 현재 [휴관] 상태입니다.`, 'warn');
+        speak(`${st.name} 수련생은 휴관 상태입니다`);
+        return;
+      }
+      const day = activeDate || todayKey();
+      if (!attendanceLog[day]) attendanceLog[day] = {};
+      const existing = attendanceLog[day][st.id];
+      const now = Date.now();
+      const timeStr = document.getElementById('clock').textContent.slice(0, 5);
+      const isCheckoutEvent = Boolean(existing && ((now - existing.inTs) / 60000 >= 30));
+      const msg = (isCheckoutEvent ? smsConfig.outTemplate : smsConfig.inTemplate)
+        .replace(/\{\s*name\s*\}/gi, st.name).replace(/\{\s*time\s*\}/gi, timeStr);
+      if (!existing) {
+        attendanceLog[day][st.id] = { inTime: timeStr, inTs: now, outTime: null, outTs: null };
+        st.lastDate = day;
+        saveAll();
+        setBanner(`${st.name} 등원하였습니다 (${timeStr})`, 'ok');
+        speak(`${st.name} 등원하였습니다`);
+      } else {
+        const diffMin = (now - existing.inTs) / 60000;
+        if (diffMin >= 30) {
+          existing.outTime = timeStr;
+          existing.outTs = now;
+          saveAll();
+          setBanner(`${st.name} 하원하였습니다 (${timeStr})`, 'ok');
+          speak(`${st.name} 하원하였습니다`);
+        } else {
+          setBanner(`${st.name} 이미 등원 (${existing.inTime}) · 30분 뒤 하원 가능`, 'warn');
+          return;
+        }
+      }
+      const cleanPhone = String(st.phone || '').replace(/\D/g, '');
+      const checkInOnly = smsConfig.checkInOnly !== false;
+      const shouldSkipOut = checkInOnly && isCheckoutEvent;
+      if (!shouldSkipOut && smsConfig.autoSmsUrl && smsConfig.autoSmsUrl.trim()) {
+        fetch(smsConfig.autoSmsUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: cleanPhone,
+            studentName: st.name,
+            eventType: isCheckoutEvent ? 'out' : 'in',
+            time: timeStr,
+            date: day,
+            message: msg
+          })
+        }).catch(() => {});
+      }
+      renderPin();
+      setTimeout(clearPin, 1400);
+    }
+    function cancelAttendance(id) {
+      const day = activeDate || todayKey();
+      if (attendanceLog[day] && attendanceLog[day][id]) {
+        delete attendanceLog[day][id];
+        saveAll();
+        renderPin();
+      }
+    }
+    function openDrawer() { document.getElementById('drawerBackdrop').classList.add('open'); renderDrawer(); }
+    function closeDrawer() { document.getElementById('drawerBackdrop').classList.remove('open'); }
+    function switchTab(tab, el) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderDrawer();
+    }
+    function getFilteredStudents() {
+      const kw = (searchKeyword || '').trim();
+      if (!kw) return students;
+      if (kw === '휴관' || kw === '휴관중') return students.filter(s => isPausedStudent(s));
+      return students.filter(s =>
+        String(s.name || '').includes(kw) ||
+        String(s.d4 || '').includes(kw) ||
+        String(s.grade || '').includes(kw) ||
+        String(s.belt || '').includes(kw) ||
+        String(s.status || '').includes(kw)
+      );
+    }
+    function renderStudentRowsOnly() {
+      const listContainer = document.getElementById('studentRowsList');
+      if (!listContainer) return;
+      const filtered = getFilteredStudents();
+      if (filtered.length === 0) {
+        listContainer.innerHTML = '<div style="padding:18px; text-align:center; color:#94a3b8;">휴관 상태인 수련생이 없습니다.</div>';
+        return;
+      }
+      listContainer.innerHTML = filtered.map(s => {
+        const paused = isPausedStudent(s);
+        return `
+          <div class="list-row">
+            <div>
+              <strong>${s.name}</strong>
+              <span style="color:#64748b;font-size:12px;">${s.grade || ''}</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input class="phone-edit-input" value="${s.phone || ''}" placeholder="보호자 010-0000-0000" oninput="onRowPhoneInput('${s.id}', this.value)" onchange="updateStudentPhone('${s.id}', this.value)" />
+              <input id="rowPin_${s.id}" class="pin-edit-input" maxlength="4" value="${s.d4}" onchange="updateStudentPin('${s.id}', this.value)" />
+              <span class="badge ${paused?'pause':'ok'}">${paused?'휴관':'재원'}</span>
+              <button class="small-btn gray" type="button" onclick="togglePause('${s.id}')">${paused?'복귀':'휴관'}</button>
+              <button class="small-btn red" type="button" onclick="deleteStudent('${s.id}')">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function getMonthDays(ymStr) {
+      const [y, m] = ymStr.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const days = [];
+      for (let d = 1; d <= lastDay; d++) days.push(ymStr + '-' + String(d).padStart(2, '0'));
+      return days;
+    }
+    function saveMonthlyAttendanceCSV() {
+      const days = getMonthDays(selectedMonth);
+      let header = '번호,성명,학년/부,현급,상태,' + days.map(d => d.slice(8) + '일').join(',') + ',출석일수\n';
+      const rows = students.map(s => {
+        let cnt = 0;
+        const dayCells = days.map(dayKey => {
+          const rec = (attendanceLog[dayKey] || {})[s.id];
+          if (rec) { cnt++; return rec.outTime ? `출(${rec.inTime})/하(${rec.outTime})` : `출(${rec.inTime})`; }
+          return '';
+        });
+        return `${s.num || ''},${s.name},${s.grade || ''},${s.belt || ''},${s.status},${dayCells.join(',')},${cnt}일`;
+      }).join('\n');
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `태권체크_${selectedMonth}_월간출석부.csv`;
+      a.click();
+    }
+    function renderDrawer() {
+      const body = document.getElementById('drawerBody');
+      if (activeTab === 'students') {
+        body.innerHTML = `
+          <div id="studentToast" class="toast-msg"></div>
+          <div class="form-row">
+            <input id="newName" type="text" placeholder="이름" />
+            <input id="newGrade" type="text" placeholder="학년/부" />
+            <input id="newBelt" type="hidden" value="" />
+            <input id="newPhone" type="text" placeholder="보호자 연락처" oninput="onNewPhoneInput(this.value)" />
+            <input id="newPin" type="text" maxlength="4" placeholder="출석번호 4자리" />
+            <button class="small-btn" type="button" onclick="addStudent()">+ 추가</button>
+          </div>
+          <div class="form-row">
+            <input id="searchBox" type="text" placeholder="이름, 상태(예: 휴관), 학년, 번호 검색..." />
+            <button class="small-btn amber" type="button" id="filterPauseBtn">휴관만 보기</button>
+            <button class="small-btn gray" type="button" id="clearSearchBtn">전체보기</button>
+          </div>
+          <div id="studentRowsList"></div>
+        `;
+        const searchInput = document.getElementById('searchBox');
+        searchInput.value = searchKeyword;
+        searchInput.addEventListener('input', () => { searchKeyword = searchInput.value; renderStudentRowsOnly(); });
+        document.getElementById('filterPauseBtn').addEventListener('click', () => { searchKeyword = '휴관'; searchInput.value = '휴관'; renderStudentRowsOnly(); });
+        document.getElementById('clearSearchBtn').addEventListener('click', () => { searchKeyword = ''; searchInput.value = ''; renderStudentRowsOnly(); });
+        renderStudentRowsOnly();
+      } else if (activeTab === 'today') {
+        if (typeof window.todayStatusFilter === 'undefined') window.todayStatusFilter = 'ALL';
+        if (typeof window.todaySearchKeyword === 'undefined') window.todaySearchKeyword = '';
+
+        const day = activeDate || todayKey();
+        const todayRec = attendanceLog[day] || {};
+        const activeStudents = students.filter(s => !isPausedStudent(s));
+
+        const checkedIds = activeStudents.filter(s => Boolean(todayRec[s.id])).map(s => s.id);
+        const outCount = checkedIds.filter(id => todayRec[id] && todayRec[id].outTime).length;
+        const unattendedStudents = activeStudents.filter(s => !todayRec[s.id]);
+
+        const kw = String(window.todaySearchKeyword || '').trim().toLowerCase();
+        const filteredStudents = activeStudents.filter(s => {
+          const isAttended = Boolean(todayRec[s.id]);
+          if (window.todayStatusFilter === 'UNATTENDED' && isAttended) return false;
+          if (window.todayStatusFilter === 'ATTENDED' && !isAttended) return false;
+          if (!kw) return true;
+          const hay = `${s.name || ''} ${s.d4 || ''} ${s.grade || ''} ${s.belt || ''}`.toLowerCase();
+          return hay.includes(kw);
+        });
+
+        body.innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-box"><div class="stat-num">${checkedIds.length}명</div><div class="stat-lbl">오늘 등원</div></div>
+            <div class="stat-box"><div class="stat-num" style="color:#dc2626;">${unattendedStudents.length}명</div><div class="stat-lbl">미등원</div></div>
+            <div class="stat-box"><div class="stat-num">${outCount}명</div><div class="stat-lbl">하원 완료</div></div>
+            <div class="stat-box"><div class="stat-num">${activeStudents.length}명</div><div class="stat-lbl">재원 인원</div></div>
+          </div>
+          <div class="form-row" style="gap:8px; margin-bottom:8px;">
+            <input id="todaySearchInput" type="text" value="${window.todaySearchKeyword}" placeholder="이름, 번호(4자리), 학년/부 검색..." oninput="window.todaySearchKeyword=this.value; renderDrawer();" />
+            <button class="small-btn gray" type="button" onclick="window.todaySearchKeyword=''; renderDrawer();">초기화</button>
+          </div>
+          <div class="form-row" style="gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+            <button class="tab-btn ${window.todayStatusFilter === 'ALL' ? 'active' : ''}" type="button" onclick="window.todayStatusFilter='ALL'; renderDrawer();">전체 (${activeStudents.length})</button>
+            <button class="tab-btn ${window.todayStatusFilter === 'UNATTENDED' ? 'active' : ''}" type="button" onclick="window.todayStatusFilter='UNATTENDED'; renderDrawer();">미등원 (${unattendedStudents.length})</button>
+            <button class="tab-btn ${window.todayStatusFilter === 'ATTENDED' ? 'active' : ''}" type="button" onclick="window.todayStatusFilter='ATTENDED'; renderDrawer();">등원 (${checkedIds.length})</button>
+          </div>
+          ${filteredStudents.length === 0
+            ? '<p style="color:#94a3b8;">조건에 맞는 수련생이 없습니다.</p>'
+            : filteredStudents.map(s => {
+                const rec = todayRec[s.id];
+                if (!rec) {
+                  return `<div class="list-row">
+                    <div><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || '-'} · 번호 ${s.d4 || '-'}</span></div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <span class="badge abs">미등원</span>
+                      <button class="small-btn green" type="button" onclick="selectedStudentId='${s.id}'; currentPin='${s.d4 || ''}'; confirmAttendance(); renderDrawer();">등원 처리</button>
+                    </div>
+                  </div>`;
+                }
+                return `<div class="list-row">
+                  <div><strong>${s.name}</strong> <span style="color:#64748b;font-size:12px;">${s.grade || '-'} · 번호 ${s.d4 || '-'}</span></div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <span class="badge ok">등원 ${rec.inTime}</span>
+                    ${rec.outTime ? `<span class="badge out">하원 ${rec.outTime}</span>` : ''}
+                    <button class="small-btn red" type="button" onclick="cancelAttendance('${s.id}'); renderDrawer();">취소</button>
+                  </div>
+                </div>`;
+              }).join('')
+          }
+        `;
+      } else if (activeTab === 'monthly') {
+        if (typeof window.monthlyGradeFilter === 'undefined') window.monthlyGradeFilter = 'ALL';
+        const days = getMonthDays(selectedMonth);
+        const classifyGrade = (s) => {
+          const g = String(s.grade || '').trim();
+          const b = String(s.belt || '').trim();
+          const gCompact = g.replace(/\s+/g, '');
+          const combined = `${g} ${b}`.trim();
+
+          // 1. 줄넘기반 ('줄', '줄넘기', '줄넘기반', '줄넘기부' 포함 시 매칭)
+          if (/(줄넘기반|줄넘기부|줄넘기|줄)/.test(combined)) {
+            return '줄넘기반';
+          }
+
+          // 2. 유치부
+          if (/유치|유아|유치원|7세|6세|5세/.test(combined) || /^유(?![가-힣a-zA-Z0-9]|일)/.test(gCompact)) {
+            return '유치부';
+          }
+
+          // 3. 6학년 + 중고등부 묶음
+          if (
+            /(중등|고등|중학교|고등학교|중1|중2|중3|고1|고2|고3|성인|6학년|초6)/.test(combined) ||
+            /(^|[^가-힣a-zA-Z0-9])[중고](?![가-힣a-zA-Z0-9])/.test(g) ||
+            gCompact.match(/^(?:초등?|초)?6(?:학년|반|부)?$/)
+          ) {
+            return '6학년·중고등부';
+          }
+
+          // 4. 초등 1~5학년
+          const gradeNumMatch =
+            gCompact.match(/^(?:초등?|초)?([1-5])(?:학년|반|부)?$/) ||
+            g.match(/(?:초등?|초)?\s*([1-5])\s*학년/) ||
+            combined.match(/\b초([1-5])\b/);
+          if (gradeNumMatch) {
+            return `${gradeNumMatch[1]}학년`;
+          }
+
+          return '기타';
+        };
+        const filterOpts = ['전체', '유치부', '1학년', '2학년', '3학년', '4학년', '5학년', '6학년·중고등부', '줄넘기반'];
+        const filteredStudents = students.filter(s => {
+          if (window.monthlyGradeFilter === '전체' || window.monthlyGradeFilter === 'ALL') return true;
+          return classifyGrade(s) === window.monthlyGradeFilter;
+        });
+        body.innerHTML = `
+          <div class="form-row">
+            <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value; renderDrawer();" style="max-width:170px;" />
+            <button class="small-btn green" type="button" onclick="saveMonthlyAttendanceCSV()">📥 이 달 출석부 저장(CSV)</button>
+          </div>
+          <div class="form-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            ${filterOpts.map(label => {
+              const active = (window.monthlyGradeFilter === label) || (label === '전체' && window.monthlyGradeFilter === 'ALL');
+              return `<button class="tab-btn ${active ? 'active' : ''}" type="button" onclick="window.monthlyGradeFilter='${label}'; renderDrawer();">${label}</button>`;
+            }).join('')}
+          </div>
+          <div style="font-size:12px;color:#64748b;margin-bottom:6px;">표시 인원: <strong>${filteredStudents.length}명</strong> (${window.monthlyGradeFilter === 'ALL' ? '전체' : window.monthlyGradeFilter}) · 전체 명단: ${students.length}명</div>
+          <div class="matrix-wrap">
+            <table class="matrix-table">
+              <thead><tr><th>성명</th><th>학년/부</th><th>합계</th>${days.map(d => `<th>${Number(d.slice(8))}</th>`).join('')}</tr></thead>
+              <tbody>
+                ${filteredStudents.length === 0
+                  ? `<tr><td colspan="${days.length + 3}" style="padding:18px;color:#64748b;">해당 구분에 수련생이 없습니다.</td></tr>`
+                  : filteredStudents.map(s => {
+                      let total = 0;
+                      const cells = days.map(d => {
+                        const r = (attendanceLog[d] || {})[s.id];
+                        if (r) { total++; return `<td class="${r.outTime ? 'day-out' : 'day-hit'}">${r.outTime ? '하' : '출'}</td>`; }
+                        return `<td style="color:#64748b;">·</td>`;
+                      }).join('');
+                      return `<tr><td class="name-col">${s.name}</td><td style="color:#475569;font-size:11px;">${s.grade || '-'}</td><td style="font-weight:800;color:#1d4ed8;">${total}</td>${cells}</tr>`;
+                    }).join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (activeTab === 'sms') {
+        const isCheckInOnlyChecked = smsConfig.checkInOnly !== false ? 'checked' : '';
+        body.innerHTML = `
+          <div class="info-card"><strong>📱 부모님 문자 연동 (등원 중심)</strong><br/><span style="font-size:12px;color:#475569;">웹훅/API 주소가 비어 있으면 Windows '휴대폰과 연결'(sms:) 팝업을 띄우지 않고 출석만 처리합니다.</span></div>
+          <div class="form-row"><label style="width:100%;">자동 문자 웹훅/API 주소</label><input id="smsUrlInput" value="${smsConfig.autoSmsUrl || ''}" placeholder="https://..." /></div>
+          <div class="form-row"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:800;"><input type="checkbox" id="smsCheckInOnlyInput" ${isCheckInOnlyChecked} /> 등원 시에만 문자 발송 (하원 문자는 CCTV 확인으로 생략)</label></div>
+          <div class="form-row"><label style="width:100%;">등원 문자 문구</label><input id="smsInInput" value="${smsConfig.inTemplate}" /></div>
+          <div class="form-row"><label style="width:100%;">하원 문자 문구</label><input id="smsOutInput" value="${smsConfig.outTemplate}" /></div>
+          <button class="small-btn green" type="button" onclick="saveSmsConfig()">문자 설정 저장</button>
+        `;
+      } else if (activeTab === 'absent') {
+        const now = new Date();
+        const longAbsent = students.filter(s => !isPausedStudent(s) && (!s.lastDate || (now - new Date(s.lastDate)) / 86400000 >= 7));
+        body.innerHTML = longAbsent.length === 0 ? '<p>장기 결석자가 없습니다.</p>' : longAbsent.map(s => `<div class="list-row"><strong>${s.name}</strong><span class="badge abs">최근출석: ${s.lastDate || '기록없음'}</span></div>`).join('');
+      } else if (activeTab === 'backup') {
+        body.innerHTML = `
+          <button class="small-btn" type="button" onclick="exportJSON()">JSON 전체 백업 저장</button>
+          <input type="file" accept=".json" style="margin-top:10px;display:block;" onchange="importJSON(event)" />
+        `;
+      }
+    }
+    function onNewPhoneInput(val) {
+      const pinInput = document.getElementById('newPin');
+      if (!pinInput) return;
+      const autoPin = makeFourDigitFromPhone(val);
+      if (autoPin) pinInput.value = autoPin;
+    }
+    function onRowPhoneInput(id, val) {
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      s.phone = val.trim();
+      const autoPin = makeFourDigitFromPhone(val);
+      if (autoPin) {
+        s.d4 = autoPin;
+        const rowPinInput = document.getElementById('rowPin_' + id);
+        if (rowPinInput) rowPinInput.value = autoPin;
+      }
+      saveAll();
+    }
+    function saveSmsConfig() {
+      smsConfig.autoSmsUrl = document.getElementById('smsUrlInput').value.trim();
+      const chkEl = document.getElementById('smsCheckInOnlyInput');
+      smsConfig.checkInOnly = chkEl ? Boolean(chkEl.checked) : true;
+      smsConfig.inTemplate = document.getElementById('smsInInput').value.trim() || '[태권체크] {name} 수련생이 {time}에 등원하였습니다.';
+      smsConfig.outTemplate = document.getElementById('smsOutInput').value.trim() || '[태권체크] {name} 수련생이 {time}에 하원하였습니다.';
+      saveAll();
+      alert('저장되었습니다.');
+    }
+    function updateStudentPhone(id, val) {
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      s.phone = val.trim();
+      const autoPin = makeFourDigitFromPhone(val);
+      if (autoPin) s.d4 = autoPin;
+      saveAll();
+      renderStudentRowsOnly();
+    }
+    function updateStudentPin(id, val) {
+      const digits = val.replace(/\D/g, '');
+      if (digits.length !== 4) { alert('숫자 4자리로 입력해 주세요.'); renderStudentRowsOnly(); return; }
+      const s = students.find(x => x.id === id);
+      if (s) { s.d4 = digits; saveAll(); }
+    }
+    function addStudent() {
+      const nameEl = document.getElementById('newName');
+      const gradeEl = document.getElementById('newGrade');
+      const beltEl = document.getElementById('newBelt');
+      const phoneEl = document.getElementById('newPhone');
+      const pinEl = document.getElementById('newPin');
+      const name = nameEl.value.trim();
+      const grade = gradeEl.value.trim();
+      const belt = beltEl.value.trim();
+      const phone = phoneEl.value.trim();
+      let digits = pinEl.value.replace(/\D/g, '');
+      if (!digits && phone) digits = makeFourDigitFromPhone(phone);
+      if (!name || digits.length !== 4) { alert('이름과 숫자 4자리 번호를 입력해 주세요.'); return; }
+      students.push({ id: 'S' + Date.now(), num: students.length + 1, name, grade, belt, nextBelt: '', phone, d4: digits, status: '유지', lastDate: '' });
+      saveAll();
+      nameEl.value = '';
+      gradeEl.value = '';
+      beltEl.value = '';
+      phoneEl.value = '';
+      pinEl.value = '';
+      renderStudentRowsOnly();
+      showStudentToast('추가되었습니다');
+    }
+    function deleteStudent(id) {
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      if (!confirm(`${s.name} 수련생을 삭제하시겠습니까?`)) return;
+      students = students.filter(x => x.id !== id);
+      saveAll();
+      renderStudentRowsOnly();
+      showStudentToast(`${s.name} 수련생이 삭제되었습니다`);
+    }
+    function togglePause(id) {
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      s.status = isPausedStudent(s) ? '유지' : '휴관중';
+      saveAll();
+      renderStudentRowsOnly();
+    }
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ students, attendanceLog, smsConfig }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `taekwoncheck_backup_${todayKey()}.json`;
+      a.click();
+    }
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.students) students = parsed.students;
+          if (parsed.attendanceLog) attendanceLog = parsed.attendanceLog;
+          if (parsed.smsConfig) smsConfig = parsed.smsConfig;
+          saveAll();
+          alert('복원이 완료되었습니다.');
+          renderDrawer();
+        } catch { alert('올바른 백업 파일이 아닙니다.'); }
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>
